@@ -1,5 +1,6 @@
 import copy
 import inspect
+import os
 import random
 from dataclasses import dataclass, field
 from typing import Optional, Dict, Sequence
@@ -8,6 +9,7 @@ import torch
 import torch.distributed
 import transformers
 from transformers import Trainer
+from transformers.trainer_utils import get_last_checkpoint
 from datasets import load_dataset
 
 
@@ -292,7 +294,13 @@ def train():
 
     trainer = Trainer(**trainer_kwargs)
 
-    trainer.train()
+    resume_checkpoint = training_args.resume_from_checkpoint
+    if resume_checkpoint is None and os.path.isdir(training_args.output_dir):
+        resume_checkpoint = get_last_checkpoint(training_args.output_dir)
+        if resume_checkpoint is not None and training_args.local_rank in (-1, 0):
+            print(f"Auto-resuming from latest checkpoint: {resume_checkpoint}")
+
+    trainer.train(resume_from_checkpoint=resume_checkpoint)
     trainer.save_state()
     safe_save_model_for_hf_trainer(trainer=trainer, output_dir=training_args.output_dir)
 
