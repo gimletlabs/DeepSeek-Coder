@@ -52,3 +52,62 @@ Sample 3: 'C++: vector<int> nums = {5, 4, 3};'
 ### Literature
 
 1. On expansion of the embedding layers for the new words. https://www.cs.columbia.edu/~johnhew/vocab-expansion.html
+
+
+
+### Finetune model
+
+To finetune the DeepSeek Coder model using DeepSpeed, use one of the following commands:
+
+#### 1. Finetune with the default (instruct) tokenizer
+
+After the first 100 iterations, the base instruct version of the model typically achieves loss values as low as 0.5336.
+
+```bash
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5 uv run deepspeed finetune/finetune_deepseekcoder.py \
+  --model_name_or_path deepseek-ai/deepseek-coder-1.3b-instruct \
+  --data_path data/evol_instruct_code_80k_train.jsonl \
+  --output_dir outputs/deepseekcoder-1.3b-evol80k \
+  --num_train_epochs 1 \
+  --model_max_length 1024 \
+  --per_device_train_batch_size 1 \
+  --gradient_accumulation_steps 8 \
+  --save_strategy steps \
+  --save_steps 200 \
+  --save_total_limit 3 \
+  --learning_rate 2e-5 \
+  --warmup_steps 20 \
+  --logging_steps 10 \
+  --lr_scheduler_type cosine \
+  --gradient_checkpointing True \
+  --report_to tensorboard \
+  --deepspeed finetune/configs/ds_config_zero3.json \
+  --bf16 True
+```
+
+#### 2. Finetune with tokenizer from the target model
+
+This example uses the tokenizer from `openai/gpt-oss-20b`, allowing you to align the finetuning process with the target embedding space.
+
+```bash
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5 uv run deepspeed finetune/finetune_deepseekcoder.py \
+  --model_name_or_path deepseek-ai/deepseek-coder-1.3b-instruct \
+  --tokenizer_name_or_path openai/gpt-oss-20b \
+  --data_path data/evol_instruct_code_80k_train.jsonl \
+  --output_dir outputs/deepseekcoder-1.3b-evol80k-gptoss-tokenizer \
+  --num_train_epochs 1 \
+  --model_max_length 1024 \
+  --per_device_train_batch_size 1 \
+  --gradient_accumulation_steps 8 \
+  --save_strategy steps \
+  --save_steps 200 \
+  --save_total_limit 3 \
+  --learning_rate 2e-5 \
+  --warmup_steps 20 \
+  --logging_steps 10 \
+  --lr_scheduler_type cosine \
+  --gradient_checkpointing True \
+  --report_to tensorboard \
+  --deepspeed finetune/configs/ds_config_zero3.json \
+  --bf16 True
+```
